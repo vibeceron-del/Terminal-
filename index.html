@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Terminal</title>
+
+<style>
+body {
+    margin: 0;
+    background: black;
+    color: #00ff00;
+    font-family: monospace;
+    overflow: hidden;
+    transition: transform 0.05s;
+}
+
+#terminal {
+    padding: 20px;
+    font-size: 18px;
+    white-space: pre-line;
+}
+
+#contadorGrande {
+    color: red;
+    font-size: 50px;
+    text-align: center;
+    margin-top: 15%;
+}
+
+/* 🟢 mensaje debajo del contador */
+#mensaje {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 20px;
+    color: #00ff00;
+    opacity: 0.8;
+}
+
+#botones {
+    text-align: center;
+    margin-top: 20px;
+}
+
+.btn-rojo {
+    padding: 10px 20px;
+    background: black;
+    color: red;
+    border: 2px solid red;
+    cursor: pointer;
+    margin: 10px;
+}
+
+.btn-rojo:hover {
+    background: red;
+    color: black;
+}
+
+.btn-verde {
+    padding: 10px 20px;
+    background: black;
+    color: #00aa00;
+    border: 2px solid #00aa00;
+    cursor: pointer;
+    margin: 10px;
+}
+
+.btn-verde:hover {
+    background: #00aa00;
+    color: black;
+}
+
+#caos {
+    color: red;
+    padding: 10px;
+}
+
+#final {
+    text-align: center;
+    margin-top: 20%;
+}
+
+/* glitch */
+@keyframes glitch {
+    0% { background: black; }
+    50% { background: #100000; }
+    100% { background: black; }
+}
+
+.glitch {
+    animation: glitch 0.1s infinite;
+}
+</style>
+</head>
+
+<body>
+
+<div id="terminal"></div>
+
+<script>
+const terminal = document.getElementById("terminal");
+let intentos = 0;
+const maxIntentos = 5;
+
+// ⏳ 9 días
+const DIAS = 9;
+const DURACION = DIAS * 24 * 60 * 60;
+
+const mensajes = [
+"> INICIANDO SISTEMA...",
+"> CARGANDO ARCHIVOS...",
+"> ACCESO RESTRINGIDO",
+"> INGRESE CONTRASEÑA:"
+];
+
+let i = 0;
+
+// ✍️ escribir
+function escribir(texto, callback) {
+    let j = 0;
+    let linea = document.createElement("div");
+    terminal.appendChild(linea);
+
+    let intervalo = setInterval(() => {
+        linea.textContent += texto[j];
+        j++;
+        if (j >= texto.length) {
+            clearInterval(intervalo);
+            setTimeout(callback, 400);
+        }
+    }, 40);
+}
+
+function mostrarMensajes() {
+    if (i < mensajes.length) {
+        escribir(mensajes[i], () => {
+            i++;
+            mostrarMensajes();
+        });
+    } else {
+        pedirPassword();
+    }
+}
+
+function pedirPassword() {
+    let inputLinea = document.createElement("div");
+    inputLinea.innerHTML = "> <input type='password' id='pass' autofocus style='background:black;color:#00ff00;border:none;outline:none;font-family:monospace;font-size:18px;'>";
+    terminal.appendChild(inputLinea);
+
+    document.getElementById("pass").addEventListener("keydown", function(e) {
+        if (e.key === "Enter") {
+            verificar(this.value);
+        }
+    });
+}
+
+function verificar(valor) {
+    let resultado = document.createElement("div");
+
+    if (valor === "STANFORD") {
+        resultado.textContent = "> ACCESO CONCEDIDO";
+        terminal.appendChild(resultado);
+        iniciarCuentaPersistente();
+    } else {
+        intentos++;
+        let restantes = maxIntentos - intentos;
+
+        resultado.textContent = `> ERROR... Intentos restantes: ${restantes}`;
+        terminal.appendChild(resultado);
+
+        if (intentos >= maxIntentos) {
+            pantallaCaos();
+        }
+    }
+}
+
+// ⏳ iniciar contador
+function iniciarCuentaPersistente() {
+    let fin = Date.now() + DURACION * 1000;
+    localStorage.setItem("finTiempo", fin);
+    mostrarContador();
+}
+
+// ⏳ mostrar contador con días
+function mostrarContador() {
+    document.body.innerHTML = `
+        <div id="contadorGrande"></div>
+
+        <div id="mensaje">
+            El circo digital 2D muy pronto...
+        </div>
+
+        <div id="botones">
+            <button class="btn-rojo" onclick="reiniciar()">REINICIAR</button><br>
+            <button class="btn-verde" onclick="window.open('https://youtu.be/q8Of7Tqhm7A?si=LfAX92PXrlKzfsL1','_blank')">?</button>
+        </div>
+    `;
+
+    let intervalo = setInterval(() => {
+        let fin = localStorage.getItem("finTiempo");
+        if (!fin) return;
+
+        let restante = Math.floor((fin - Date.now()) / 1000);
+
+        if (restante <= 0) {
+            clearInterval(intervalo);
+            document.body.innerHTML = "<h1 style='color:red;text-align:center;margin-top:20%;'>TIEMPO TERMINADO</h1>";
+            return;
+        }
+
+        let dias = Math.floor(restante / 86400);
+        let horas = Math.floor((restante % 86400) / 3600);
+        let minutos = Math.floor((restante % 3600) / 60);
+        let segundos = restante % 60;
+
+        document.getElementById("contadorGrande").textContent =
+            `${dias} DÍAS ` +
+            `${horas.toString().padStart(2,'0')}:` +
+            `${minutos.toString().padStart(2,'0')}:` +
+            `${segundos.toString().padStart(2,'0')}`;
+    }, 1000);
+}
+
+function reiniciar() {
+    localStorage.removeItem("finTiempo");
+    location.reload();
+}
+
+// 💀 efectos hackeo
+function sacudirPantalla() {
+    let x = (Math.random() - 0.5) * 20;
+    let y = (Math.random() - 0.5) * 20;
+    document.body.style.transform = `translate(${x}px, ${y}px)`;
+}
+
+function alertaGigante() {
+    let alerta = document.createElement("div");
+    alerta.textContent = "!! ERROR !!";
+    alerta.style.position = "fixed";
+    alerta.style.top = "40%";
+    alerta.style.width = "100%";
+    alerta.style.textAlign = "center";
+    alerta.style.color = "red";
+    alerta.style.fontSize = "60px";
+    document.body.appendChild(alerta);
+    setTimeout(() => alerta.remove(), 1500);
+}
+
+function lluviaLetras() {
+    for (let i = 0; i < 15; i++) {
+        let letra = document.createElement("div");
+        letra.textContent = generarLinea();
+        letra.style.position = "fixed";
+        letra.style.left = Math.random() * 100 + "%";
+        letra.style.top = Math.random() * 100 + "%";
+        letra.style.color = "red";
+        letra.style.fontSize = "12px";
+        document.body.appendChild(letra);
+        setTimeout(() => letra.remove(), 1500);
+    }
+}
+
+function pantallaCaos() {
+    document.body.innerHTML = "<div id='caos'></div>";
+    document.body.classList.add("glitch");
+
+    let contenedor = document.getElementById("caos");
+
+    let intervaloCaos = setInterval(() => {
+        let linea = document.createElement("div");
+        linea.textContent = generarLinea();
+        contenedor.appendChild(linea);
+
+        if (contenedor.children.length > 40) {
+            contenedor.removeChild(contenedor.firstChild);
+        }
+
+        sacudirPantalla();
+        if (Math.random() > 0.7) alertaGigante();
+        if (Math.random() > 0.6) lluviaLetras();
+
+    }, 80);
+
+    setTimeout(() => {
+        clearInterval(intervaloCaos);
+        document.body.classList.remove("glitch");
+        pantallaFinal();
+    }, 10000);
+}
+
+function generarLinea() {
+    let caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*!?";
+    let longitud = Math.floor(Math.random() * 40) + 20;
+
+    let texto = "";
+    for (let i = 0; i < longitud; i++) {
+        texto += caracteres[Math.floor(Math.random() * caracteres.length)];
+    }
+
+    if (Math.random() > 0.5) texto = "ERROR " + texto;
+    return texto;
+}
+
+// 😂 final
+function pantallaFinal() {
+    document.body.innerHTML = `
+        <div id="final">
+            <h1 style="font-size:60px;color:#00ff00;">XD AJJAJAJA</h1>
+            <button onclick="location.reload()">REINTENTAR</button>
+        </div>
+    `;
+}
+
+// iniciar
+if (localStorage.getItem("finTiempo")) {
+    mostrarContador();
+} else {
+    mostrarMensajes();
+}
+</script>
+
+</body>
+</html>
